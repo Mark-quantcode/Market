@@ -3,7 +3,12 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+permissions:
+  contents: read
 
+concurrency:
+  group: fetch-prices
+  cancel-in-progress: false
 jobs:
   fetch:
     runs-on: ubuntu-latest
