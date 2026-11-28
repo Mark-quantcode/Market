@@ -3,203 +3,354 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f4a35">
 <title>Soko Market Tracker</title>
 <style>
-:root{--bg:#f3f1ea;--card:#fffdf8;--text:#1b2a24;--muted:#6a766f;--line:#ddd8cb;--up:#0b7a43;--down:#c23b2e;--accent:#14573d}
-@media(prefers-color-scheme:dark){:root{--bg:#101612;--card:#18211b;--text:#e9efe9;--muted:#8a978f;--line:#26332b;--up:#4fd18b;--down:#ff7a6b;--accent:#6fcf9f}}
+:root{--bg:#f3f1ea;--card:#fffdf8;--text:#14241d;--muted:#5f6d65;--line:#ddd8cb;--up:#0b7a43;--down:#bd362a;--accent:#14573d;--gold:#c98a1b}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1410;--card:#15201a;--text:#e9efe9;--muted:#93a198;--line:#26352c;--up:#4fd18b;--down:#ff7a6b;--accent:#6fcf9f;--gold:#e7b24f}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 Georgia,"Times New Roman",serif}
-h1,h2,button,input,select,.num,.tabs{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{padding:18px 16px 6px;max-width:720px;margin:auto}
-h1{font-size:24px;margin:0;letter-spacing:-.01em}
-.sub{color:var(--muted);font-size:14px;margin:2px 0 0}
-.tabs{display:flex;gap:6px;max-width:720px;margin:12px auto 0;padding:0 16px}
-.tabs button{flex:1;padding:10px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;font-size:15px}
-.tabs button.on{background:var(--accent);color:var(--bg);border-color:var(--accent)}
-main{max-width:720px;margin:auto;padding:12px 16px 60px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.name{font-weight:600}.sym{color:var(--muted);font-size:13px}
-.num{font-variant-numeric:tabular-nums;text-align:right}
+body{margin:0;color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 420px at 100% 0,rgba(201,138,27,.14),transparent),radial-gradient(900px 500px at 0 100%,rgba(20,87,61,.18),transparent),var(--bg);background-attachment:fixed;min-height:100vh}
+header{background:linear-gradient(120deg,#0b3727,#17684a);color:#fff;padding:14px 16px}
+.wrap{max-width:960px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px}
+h1{font-size:22px;margin:0}.brand small{display:block;opacity:.8;font-size:12px}
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto}
+nav .wrap{display:flex;gap:4px;padding:8px 12px}
+button{font:inherit;cursor:pointer}
+nav button{flex:1;white-space:nowrap;border:0;background:none;color:var(--muted);padding:9px 12px;border-radius:20px}
+nav button.on{background:var(--accent);color:var(--bg);font-weight:600}
+main{max-width:960px;margin:auto;padding:14px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 3px 14px rgba(0,0,0,.05)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.grid .card{margin:0}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.k{color:var(--muted);font-size:12px}.v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}.num{text-align:right;font-variant-numeric:tabular-nums}
 .up{color:var(--up)}.down{color:var(--down)}
-.grp{font-family:system-ui,sans-serif;font-size:14px;color:var(--muted);margin:16px 0 8px}
-canvas{width:100%!important;height:220px!important}
-input,select{width:100%;padding:11px;margin:5px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:16px}
-.btn{padding:11px 14px;border:0;border-radius:8px;background:var(--accent);color:var(--bg);font-size:15px;width:100%;margin-top:6px}
-.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);width:auto;padding:6px 10px;margin:0;font-size:13px}
-.msg{color:var(--muted);font-size:14px;font-family:system-ui,sans-serif}
-.hide{display:none}
-a{color:var(--accent)}
+h2{font-size:15px;margin:0 0 8px}
+.chart{position:relative;height:240px}
+input,select{width:100%;padding:11px;margin:4px 0;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font-size:16px}
+.btn{width:100%;padding:11px;margin-top:6px;border:1px solid var(--accent);border-radius:9px;background:var(--accent);color:var(--bg);font-weight:600}
+.small{width:auto;padding:6px 10px;margin:0;background:none;color:var(--muted);border:1px solid var(--line);border-radius:8px;font-size:12px}
+.chip.on{background:var(--gold);color:#111;border-color:var(--gold)}
+.tap{cursor:pointer}.hide{display:none!important}.msg{color:var(--muted);font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 24px}
 </style>
 </head>
 <body>
-<header>
-  <h1>Soko</h1>
-  <p class="sub">Nairobi stocks and global commodities. Prices refresh every 15 minutes.</p>
-</header>
-<div class="tabs">
-  <button id="t1" class="on" onclick="tab(1)">Market</button>
-  <button id="t2" onclick="tab(2)">My portfolio</button>
-</div>
+<header><div class="wrap brand">
+<svg width="42" height="42" viewBox="0 0 42 42" aria-label="Soko logo"><rect width="42" height="42" rx="11" fill="#fff"/><path d="M8 31V24M17 31V19M26 31V23M35 31V14" stroke="#14573d" stroke-width="5"/><path d="M7 18l10-7 9 5 9-9" fill="none" stroke="#c98a1b" stroke-width="3"/></svg>
+<div><h1>Soko</h1><small>Nairobi stocks, forex and commodities</small></div></div></header>
+<nav><div class="wrap" id="nav"></div></nav>
 <main>
-  <section id="p1">
-    <div id="chartCard" class="card hide">
-      <div class="row"><div><div class="name" id="cTitle"></div><div class="sym" id="cSub"></div></div>
-      <button class="btn ghost" onclick="$('chartCard').classList.add('hide')">Close</button></div>
-      <canvas id="chart"></canvas>
-    </div>
-    <div id="list" class="msg">Loading prices…</div>
-  </section>
+<p class="msg" id="status">Loading prices…</p>
 
-  <section id="p2" class="hide">
-    <div id="auth" class="card">
-      <div class="name">Sign in to track your holdings</div>
-      <input id="em" type="email" placeholder="Email" autocomplete="email">
-      <input id="pw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
-      <button class="btn" onclick="signIn()">Sign in</button>
-      <button class="btn" style="background:transparent;color:var(--accent);border:1px solid var(--accent)" onclick="signUp()">Create account</button>
-      <p class="msg" id="authMsg"></p>
-    </div>
-    <div id="pf" class="hide">
-      <div class="card" id="totals"></div>
-      <div class="card">
-        <div class="name">Add a holding</div>
-        <select id="hi"></select>
-        <input id="hq" type="number" step="any" placeholder="Quantity">
-        <input id="hp" type="number" step="any" placeholder="Buy price per unit">
-        <button class="btn" onclick="addHolding()">Save holding</button>
-        <p class="msg" id="hMsg"></p>
-      </div>
-      <div id="holdings"></div>
-      <button class="btn ghost" onclick="signOut()">Sign out</button>
-    </div>
-  </section>
+<section id="dash">
+<div class="grid" id="kpis"></div>
+<div class="card"><h2>Portfolio allocation (KES)</h2><div class="chart"><canvas id="pie"></canvas></div><p class="msg" id="pieMsg"></p></div>
+<div class="card"><h2>Biggest moves (about 24 hours or more)</h2><div id="movers"></div></div>
+</section>
+
+<section id="markets" class="hide">
+<input id="search" placeholder="Search name or symbol" oninput="renderMarkets()">
+<div id="list"></div>
+</section>
+
+<section id="analysis" class="hide">
+<div class="card"><h2>Price analysis</h2>
+<select id="ai" onchange="renderAnalysis()"></select>
+<div id="ranges"></div></div>
+<div class="grid" id="stats"></div>
+<div class="card"><div class="chart"><canvas id="priceChart"></canvas></div></div>
+<div class="card"><h2>RSI (14)</h2><div class="chart" style="height:150px"><canvas id="rsiChart"></canvas></div></div>
+<div class="card"><h2>What the indicators show</h2><div id="signals"></div><p class="msg">Calculated from the last price of each day (UTC). Indicators describe past prices. They don't predict the next move and aren't investment advice.</p></div>
+</section>
+
+<section id="portfolio" class="hide">
+<div class="card signin hide"><h2>Sign in</h2><p class="msg">Open the Account tab to track holdings and transfers.</p></div>
+<div class="private hide">
+<div class="card"><h2>Add a holding</h2><p class="msg">This records an investment you made elsewhere. It does not buy anything.</p>
+<select id="hi" onchange="fxField()"></select>
+<input id="hq" type="number" step="any" placeholder="Quantity">
+<input id="hp" type="number" step="any" placeholder="Buy price per unit">
+<input id="hx" type="number" step="any" placeholder="KES per 1 USD when you bought">
+<button class="btn" onclick="addHolding()">Save holding</button><p class="msg" id="hMsg"></p></div>
+<div class="card"><h2>My holdings</h2><div id="holdings"></div></div>
+</div></section>
+
+<section id="money" class="hide">
+<div class="card signin hide"><h2>Sign in</h2><p class="msg">Open the Account tab to track holdings and transfers.</p></div>
+<div class="private hide">
+<div class="card"><h2>Record a transfer</h2><p class="msg"><b>Records only. No money is moved.</b> Send money using your provider's own app, then log it here. Never type a PIN, password or account number.</p>
+<select id="td"><option value="deposit">Deposit into investments</option><option value="withdrawal">Withdrawal</option></select>
+<select id="tm"><option>M-Pesa</option><option>Airtel Money</option><option>Bank transfer</option><option>Other</option></select>
+<input id="ta" type="number" step="any" placeholder="Amount (KES)">
+<input id="tn" maxlength="80" placeholder="Note, e.g. bank or broker name">
+<input id="tw" type="date">
+<button class="btn" onclick="addTransfer()">Save record</button><p class="msg" id="tMsg"></p></div>
+<div class="grid" id="tTotals"></div>
+<div class="card"><h2>Transfers by method (KES, net)</h2><div class="chart"><canvas id="flow"></canvas></div></div>
+<div class="card"><h2>History</h2><div id="transfers"></div></div>
+</div></section>
+
+<section id="account" class="hide">
+<div class="card signin hide"><h2>Sign in or create an account</h2>
+<input id="em" type="email" placeholder="Email" autocomplete="email">
+<input id="pw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+<button class="btn" onclick="auth('signInWithPassword')">Sign in</button>
+<button class="btn" onclick="auth('signUp')">Create account</button><p class="msg" id="authMsg"></p></div>
+<div class="card private hide"><h2>Signed in</h2><p id="who"></p><button class="btn" onclick="sb.auth.signOut()">Sign out</button></div>
+</section>
 </main>
+<footer>For tracking and information only. Prices may be delayed, old or missing.</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
-// 1) PASTE YOUR VALUES HERE (publishable/anon key only, never the secret key)
-const SUPABASE_URL = "https://inugsmnlodvfsbkpxuyb.supabase.co";
-const SUPABASE_KEY = "sb_publishable_cj84eL5811FNFUBZ-xtAXw_5A7-w4KX";
+// PASTE YOUR VALUES HERE (publishable/anon key only, never the secret key)
+const SUPABASE_URL = "PASTE_PROJECT_URL";
+const SUPABASE_KEY = "PASTE_PUBLISHABLE_KEY";
 
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let sb;
 const $ = id => document.getElementById(id);
-const fmt = n => Number(n).toLocaleString(undefined, {maximumFractionDigits: 2});
-let items = [], prices = {}, chart = null, user = null;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n === null || !isFinite(n) ? '—' : Number(n).toLocaleString('en-KE', {maximumFractionDigits: Math.abs(n) < 10 ? 4 : 2});
+const pct = n => n === null ? '—' : (n >= 0 ? '+' : '') + n.toFixed(2) + '%';
+const cls = n => n === null ? '' : n >= 0 ? 'up' : 'down';
+const card = (k, v, c='') => `<div class="card"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
+const row = (a, b) => `<div class="row"><div>${a}</div><div class="num">${b}</div></div>`;
+let items = [], prices = {}, holdings = [], transfers = [], user = null, days = 90, charts = {};
+let holdErr = '', transferErr = '';
 
-function tab(n){
-  $('p1').classList.toggle('hide', n !== 1);
-  $('p2').classList.toggle('hide', n !== 2);
-  $('t1').classList.toggle('on', n === 1);
-  $('t2').classList.toggle('on', n === 2);
+const TABS = {dash:'Dashboard', markets:'Markets', analysis:'Analysis', portfolio:'Portfolio', money:'Transfers', account:'Account'};
+let current = 'dash';
+function tab(t){
+  current = t;
+  for (const k in TABS) $(k).classList.toggle('hide', k !== t);
+  $('nav').innerHTML = Object.entries(TABS).map(([k,v]) => `<button class="${k===t?'on':''}" onclick="tab('${k}')">${v}</button>`).join('');
+  render();
+}
+function draw(id, config){
+  if (!window.Chart) return;
+  if (charts[id]) charts[id].destroy();
+  const css = getComputedStyle(document.documentElement);
+  Chart.defaults.color = css.getPropertyValue('--muted').trim();
+  Chart.defaults.borderColor = css.getPropertyValue('--line').trim();
+  config.options = {maintainAspectRatio:false, animation:false, ...config.options};
+  charts[id] = new Chart($(id), config);
 }
 
+// ---------- calculations ----------
+const last = i => prices[i.id]?.[0] ? Number(prices[i.id][0].price) : null;
+function move(i){
+  const p = prices[i.id] || [];
+  if (p.length < 2) return null;
+  const cut = new Date(p[0].fetched_at) - 864e5;
+  const base = p.find(x => new Date(x.fetched_at) <= cut);
+  // only compare if there is a price roughly a day (up to 4 days) older
+  if (base && cut - new Date(base.fetched_at) <= 3*864e5) return (p[0].price / base.price - 1) * 100;
+  return null;
+}
+function daily(i){ // oldest first, last price per UTC day
+  const m = new Map();
+  for (const x of [...(prices[i.id]||[])].reverse()) m.set(x.fetched_at.slice(0,10), Number(x.price));
+  return [...m].map(([d,v]) => ({d,v}));
+}
+const sma = (a,n) => a.map((_,i) => i < n-1 ? null : a.slice(i-n+1,i+1).reduce((s,v)=>s+v,0)/n);
+function rsi(a,n=14){
+  const out = a.map(()=>null); let g=0, l=0;
+  for (let i=1;i<a.length;i++){
+    const d=a[i]-a[i-1], up=Math.max(d,0), dn=Math.max(-d,0);
+    if (i<=n){ g+=up/n; l+=dn/n; } else { g=(g*(n-1)+up)/n; l=(l*(n-1)+dn)/n; }
+    if (i>=n) out[i] = l===0 ? (g===0?50:100) : 100-100/(1+g/l);
+  }
+  return out;
+}
+function volatility(a){ // std dev of daily returns, %
+  if (a.length < 3) return null;
+  const r = a.slice(1).map((v,i)=>v/a[i]-1), m = r.reduce((s,v)=>s+v,0)/r.length;
+  return Math.sqrt(r.reduce((s,v)=>s+(v-m)**2,0)/(r.length-1))*100;
+}
+function drawdown(a){ let peak=-Infinity, worst=0; for (const v of a){ peak=Math.max(peak,v); worst=Math.min(worst,v/peak-1); } return a.length ? worst*100 : null; }
+const usdkes = () => { const i = items.find(x => x.symbol === 'KES=X'); return i ? last(i) : null; };
+function valued(h){
+  const i = items.find(x => x.id === h.instrument_id); if (!i) return null;
+  const usd = i.currency === 'USD', price = last(i);
+  const fxNow = usd ? usdkes() : 1, fxBuy = usd ? Number(h.buy_fx) || null : 1;
+  const value = price !== null && fxNow ? h.quantity*price*fxNow : null;
+  const cost = fxBuy ? h.quantity*h.buy_price*fxBuy : null;
+  return {h, i, value, cost, pl: value !== null && cost !== null ? value-cost : null};
+}
+
+// ---------- screens ----------
+function render(){
+  if (current==='dash') renderDash();
+  if (current==='markets') renderMarkets();
+  if (current==='analysis') renderAnalysis();
+  if (current==='portfolio') renderPortfolio();
+  if (current==='money') renderMoney();
+}
+function renderDash(){
+  const v = holdings.map(valued).filter(Boolean);
+  const complete = v.every(x => x.pl !== null);
+  const sum = k => user && !holdErr && complete ? v.reduce((s,x)=>s+x[k],0) : null;
+  const pl = sum('pl');
+  $('kpis').innerHTML = card('Portfolio value (KES)', fmt(sum('value'))) + card('Unrealised profit/loss', fmt(pl), cls(pl)) +
+    card('USD/KES', fmt(usdkes())) + card('Holdings', user && !holdErr ? v.length : '—');
+  const by = {};
+  if (complete) for (const x of v) by[x.i.name] = (by[x.i.name]||0) + x.value;
+  const has = Object.keys(by).length > 0;
+  $('pieMsg').textContent = !user ? 'Sign in to see your portfolio.' : holdErr ? holdErr : !complete ? 'Totals are hidden because a price or exchange rate is missing. See Portfolio.' : has ? '' : 'No holdings yet.';
+  $('pie').parentElement.classList.toggle('hide', !has);
+  if (has) draw('pie',{type:'doughnut',data:{labels:Object.keys(by),datasets:[{data:Object.values(by),backgroundColor:['#17835a','#d99a26','#3b7dd8','#c8503f','#8a63c9','#2aa7a0','#8d8a4c','#d56a9c']}]},options:{plugins:{legend:{position:'bottom'}}}});
+  const top = items.map(i=>({i,m:move(i)})).filter(x=>x.m!==null).sort((a,b)=>Math.abs(b.m)-Math.abs(a.m)).slice(0,5);
+  $('movers').innerHTML = top.map(x=>row(esc(x.i.name), `<span class="${cls(x.m)}">${pct(x.m)}</span>`)).join('') || '<p class="msg">Not enough price history yet.</p>';
+}
+function renderMarkets(){
+  const q = $('search').value.toLowerCase();
+  const groups = {stock:'Nairobi stocks', forex:'Forex', commodity:'Commodities'};
+  $('list').innerHTML = Object.entries(groups).map(([t,label]) => {
+    const rows = items.filter(i => i.type===t && (i.name+' '+i.symbol).toLowerCase().includes(q)).map(i => {
+      const p = prices[i.id]?.[0];
+      return `<div class="row tap" onclick="openAnalysis(${i.id})"><div><b>${esc(i.name||i.symbol)}</b><div class="k">${esc(i.symbol)} · ${p ? 'price time ' + new Date(p.fetched_at).toLocaleString('en-KE',{dateStyle:'medium',timeStyle:'short'}) : 'no data'}</div></div>
+      <div class="num"><b>${esc(i.currency||'')} ${fmt(last(i))}</b><div class="${cls(move(i))}">${pct(move(i))}</div></div></div>`;
+    }).join('');
+    return `<div class="card"><h2>${label}</h2>${rows || '<p class="msg">Nothing to show.</p>'}</div>`;
+  }).join('');
+}
+function openAnalysis(id){ $('ai').value = id; tab('analysis'); scrollTo(0,0); }
+function setDays(d){ days = d; renderAnalysis(); }
+function renderAnalysis(){
+  $('ranges').innerHTML = [[30,'1M'],[90,'3M'],[365,'1Y']].map(([d,l])=>`<button class="small chip ${days===d?'on':''}" onclick="setDays(${d})">${l}</button> `).join('');
+  const i = items.find(x => x.id === +$('ai').value);
+  const all = i ? daily(i) : [], a = all.map(x=>x.v);
+  const cutoff = new Date(Date.now()-days*864e5).toISOString().slice(0,10);
+  const start = all.findIndex(x => x.d >= cutoff), from = start < 0 ? all.length : start;
+  const view = a.slice(from), labels = all.slice(from).map(x=>x.d);
+  const s20 = sma(a,20), s50 = sma(a,50), r = rsi(a);
+  const ret = view.length > 1 ? (view.at(-1)/view[0]-1)*100 : null;
+  const vol = volatility(view);
+  $('stats').innerHTML = card('Change in available range', pct(ret), cls(ret)) + card('High / low (daily)', view.length ? fmt(Math.max(...view))+' / '+fmt(Math.min(...view)) : '—') +
+    card('Daily volatility', vol === null ? '—' : vol.toFixed(2)+'%') + card('Max drawdown', view.length>1 ? drawdown(view).toFixed(2)+'%' : '—');
+  const line = (label,data,color,w=2)=>({label,data,borderColor:color,backgroundColor:color,borderWidth:w,pointRadius:data.filter(v=>v!==null).length<2?3:0});
+  const opts = {interaction:{mode:'index',intersect:false},scales:{x:{ticks:{maxTicksLimit:5}}}};
+  draw('priceChart',{type:'line',data:{labels,datasets:[line('Price',view,'#17835a',2.5),line('20-day average',s20.slice(from),'#d99a26',1.5),line('50-day average',s50.slice(from),'#3b7dd8',1.5)]},options:opts});
+  draw('rsiChart',{type:'line',data:{labels,datasets:[line('RSI',r.slice(from),'#8a63c9')]},options:{...opts,plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:5}},y:{min:0,max:100}}}});
+  const out = [], x = r.at(-1), p = a.at(-1);
+  for (const [n,s] of [[20,s20.at(-1)],[50,s50.at(-1)]])
+    out.push(row(`${n}-day average`, s == null ? `Needs ${n} days of data (have ${a.length})` : `Price is ${p>s?'above':p<s?'below':'at'} ${fmt(s)}`));
+  out.push(row('RSI', x == null ? `Needs 15 days of data (have ${a.length})` : `${x.toFixed(1)}: ${x>=70?'often called overbought':x<=30?'often called oversold':'between 30 and 70'}`));
+  $('signals').innerHTML = out.join('');
+}
+function fxField(){
+  const i = items.find(x=>x.id===+$('hi').value);
+  $('hx').classList.toggle('hide', i?.currency !== 'USD');
+}
+function renderPortfolio(){
+  if (holdErr){ $('holdings').textContent = holdErr; return; }
+  $('holdings').innerHTML = holdings.map(valued).filter(Boolean).map(x => row(
+    `<b>${esc(x.i.name||x.i.symbol)}</b><div class="k">${fmt(x.h.quantity)} at ${esc(x.i.currency)} ${fmt(x.h.buy_price)}${x.cost===null?' · no buy exchange rate (remove and add again)':''}</div>`,
+    `<b>KES ${fmt(x.value)}</b><div class="${cls(x.pl)}">${x.pl===null?'—':fmt(x.pl)+' ('+pct(x.pl/x.cost*100)+')'}</div><button class="small" onclick="remove('holdings',${x.h.id})">Remove</button>`
+  )).join('') || '<p class="msg">No holdings yet.</p>';
+}
+function renderMoney(){
+  if (transferErr){ $('transfers').textContent = transferErr; $('tTotals').innerHTML=''; return; }
+  const total = d => transfers.filter(t=>t.direction===d).reduce((s,t)=>s+Number(t.amount),0);
+  const dep = total('deposit'), wd = total('withdrawal');
+  $('tTotals').innerHTML = card('Deposited (KES)',fmt(dep),'up') + card('Withdrawn (KES)',fmt(wd),'down') + card('Net deposits (KES)',fmt(dep-wd));
+  const by = {'M-Pesa':0,'Airtel Money':0,'Bank transfer':0,'Other':0};
+  for (const t of transfers) by[t.method] += (t.direction==='deposit'?1:-1)*Number(t.amount);
+  draw('flow',{type:'bar',data:{labels:Object.keys(by),datasets:[{data:Object.values(by),backgroundColor:'#17835a'}]},options:{plugins:{legend:{display:false}}}});
+  $('transfers').innerHTML = transfers.map(t => row(
+    `<b>${esc(t.method)}</b><div class="k">${esc(t.moved_on)} ${esc(t.note)}</div>`,
+    `<div class="${t.direction==='deposit'?'up':'down'}">${t.direction==='deposit'?'+':'−'}${fmt(t.amount)}</div><button class="small" onclick="remove('transfers',${t.id})">Delete</button>`
+  )).join('') || '<p class="msg">No records yet.</p>';
+}
+
+// ---------- data ----------
 async function loadMarket(){
   const {data, error} = await sb.from('instruments').select('*').order('type').order('symbol');
-  if (error){ $('list').textContent = 'Could not load: ' + error.message; return; }
-  items = data;
-  await Promise.all(items.map(async i => {
-    const r = await sb.from('prices').select('price,fetched_at')
-      .eq('instrument_id', i.id).order('fetched_at', {ascending:false}).limit(100);
-    prices[i.id] = r.data || [];
-  }));
-  renderList();
-  $('hi').innerHTML = items.map(i => `<option value="${i.id}">${i.name} (${i.symbol})</option>`).join('');
-  if (user) loadHoldings();
-}
-
-function change(i){
-  const p = prices[i.id];
-  if (!p || p.length < 2) return null;
-  return (p[0].price - p[p.length-1].price) / p[p.length-1].price * 100;
-}
-
-function renderList(){
-  const groups = {stock:'Nairobi stocks', commodity:'Commodities'};
-  let html = '';
-  for (const t of ['stock','commodity']){
-    html += `<div class="grp">${groups[t]}</div>`;
-    for (const i of items.filter(x => x.type === t)){
-      const p = prices[i.id] || [], c = change(i);
-      html += `<div class="card" style="cursor:pointer" onclick="showChart(${i.id})">
-        <div class="row"><div><div class="name">${i.name}</div><div class="sym">${i.symbol}</div></div>
-        <div class="num"><div>${p.length ? fmt(p[0].price) : 'No data'}</div>
-        <div class="${c >= 0 ? 'up' : 'down'}" style="font-size:13px">${c === null ? '' : (c >= 0 ? '+' : '') + c.toFixed(2) + '%'}</div></div></div></div>`;
+  if (error){ $('status').textContent = 'Could not load: ' + error.message; return; }
+  const next = {}; let failed = 0;
+  const since = new Date(Date.now()-430*864e5).toISOString();
+  await Promise.all(data.map(async i => {
+    // page through history (Supabase returns at most 1000 rows per request by default)
+    let all = [];
+    for (let from=0; from<40000; from+=1000){
+      const r = await sb.from('prices').select('price,fetched_at').eq('instrument_id',i.id)
+        .gte('fetched_at',since).order('fetched_at',{ascending:false}).range(from,from+999);
+      if (r.error){ failed++; all = prices[i.id] || []; break; }
+      all.push(...r.data);
+      if (r.data.length < 1000) break;
     }
+    if (!all.length){ // keep the latest price even if it is very old
+      const r = await sb.from('prices').select('price,fetched_at').eq('instrument_id',i.id).order('fetched_at',{ascending:false}).limit(1);
+      all = r.data || [];
+    }
+    next[i.id] = all;
+  }));
+  items = data; prices = next;
+  $('status').textContent = failed ? 'Some prices could not be refreshed.' : '';
+  for (const id of ['ai','hi']){
+    const keep = $(id).value;
+    $(id).innerHTML = items.map(i=>`<option value="${i.id}">${esc(i.name||i.symbol)} (${esc(i.symbol)})</option>`).join('');
+    if (keep) $(id).value = keep;
   }
-  $('list').className = '';
-  $('list').innerHTML = html;
+  fxField(); render();
 }
-
-function showChart(id){
-  const i = items.find(x => x.id === id), p = [...prices[id]].reverse();
-  $('chartCard').classList.remove('hide');
-  $('cTitle').textContent = i.name;
-  $('cSub').textContent = p.length ? 'Last ' + p.length + ' updates' : 'No data yet';
-  const css = getComputedStyle(document.documentElement);
-  if (chart) chart.destroy();
-  chart = new Chart($('chart'), {
-    type:'line',
-    data:{labels:p.map(x => new Date(x.fetched_at).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})),
-      datasets:[{data:p.map(x => x.price), borderColor:css.getPropertyValue('--accent').trim(), pointRadius:0, borderWidth:2, tension:.25}]},
-    options:{plugins:{legend:{display:false}}, maintainAspectRatio:false,
-      scales:{x:{ticks:{maxTicksLimit:4, color:css.getPropertyValue('--muted').trim()}, grid:{display:false}},
-              y:{ticks:{color:css.getPropertyValue('--muted').trim()}}}}
-  });
-  window.scrollTo({top:0, behavior:'smooth'});
-}
-
-// ---------- accounts ----------
-async function signUp(){
-  const {error} = await sb.auth.signUp({email:$('em').value.trim(), password:$('pw').value});
-  $('authMsg').textContent = error ? error.message : 'Account created. Check your email to confirm if asked, then sign in.';
-}
-async function signIn(){
-  const {error} = await sb.auth.signInWithPassword({email:$('em').value.trim(), password:$('pw').value});
-  if (error) $('authMsg').textContent = error.message;
-}
-async function signOut(){ await sb.auth.signOut(); }
-
-sb.auth.onAuthStateChange((_e, session) => {
-  user = session ? session.user : null;
-  $('auth').classList.toggle('hide', !!user);
-  $('pf').classList.toggle('hide', !user);
-  if (user) loadHoldings();
-});
-
-// ---------- holdings ----------
-async function loadHoldings(){
-  const {data, error} = await sb.from('holdings').select('*').order('bought_at', {ascending:false});
-  if (error){ $('holdings').textContent = error.message; return; }
-  let invested = 0, value = 0, html = '';
-  for (const h of data){
-    const i = items.find(x => x.id === h.instrument_id); if (!i) continue;
-    const now = prices[i.id] && prices[i.id][0] ? Number(prices[i.id][0].price) : Number(h.buy_price);
-    const cost = h.quantity * h.buy_price, val = h.quantity * now, pl = val - cost;
-    invested += cost; value += val;
-    html += `<div class="card"><div class="row"><div><div class="name">${i.name}</div>
-      <div class="sym">${fmt(h.quantity)} units at ${fmt(h.buy_price)}</div></div>
-      <div class="num"><div>${fmt(val)}</div>
-      <div class="${pl >= 0 ? 'up' : 'down'}" style="font-size:13px">${pl >= 0 ? '+' : ''}${fmt(pl)} (${(pl/cost*100).toFixed(1)}%)</div></div></div>
-      <button class="btn ghost" style="margin-top:8px" onclick="delHolding(${h.id})">Remove</button></div>`;
+async function loadPrivate(){
+  holdings = []; transfers = []; holdErr = transferErr = '';
+  if (user){
+    const id = user.id;
+    const [h,t] = await Promise.all([
+      sb.from('holdings').select('*').order('bought_at',{ascending:false}),
+      sb.from('transfers').select('*').order('moved_on',{ascending:false})]);
+    if (user?.id !== id) return;
+    holdings = h.data || []; transfers = t.data || [];
+    holdErr = h.error?.message || ''; transferErr = t.error?.message || '';
   }
-  $('holdings').innerHTML = html || '<p class="msg">No holdings yet. Add your first one above.</p>';
-  const tot = value - invested;
-  $('totals').innerHTML = `<div class="row"><div><div class="sym">Portfolio value</div><div class="name num" style="font-size:22px">${fmt(value)}</div></div>
-    <div class="num"><div class="sym">Total profit/loss</div><div class="${tot >= 0 ? 'up' : 'down'} name">${tot >= 0 ? '+' : ''}${fmt(tot)}</div></div></div>`;
+  render();
 }
 async function addHolding(){
-  const q = parseFloat($('hq').value), p = parseFloat($('hp').value);
-  if (!(q > 0) || !(p > 0)){ $('hMsg').textContent = 'Enter a quantity and a buy price above 0.'; return; }
-  const {error} = await sb.from('holdings').insert({instrument_id: +$('hi').value, quantity:q, buy_price:p});
+  const i = items.find(x=>x.id===+$('hi').value), q = +$('hq').value, p = +$('hp').value, x = +$('hx').value;
+  if (!i || !(q>0) || !(p>0) || (i.currency==='USD' && !(x>0))){ $('hMsg').textContent = 'Fill in every field with a number above 0.'; return; }
+  const {error} = await sb.from('holdings').insert({instrument_id:i.id, quantity:q, buy_price:p, buy_fx:i.currency==='USD'?x:null});
   $('hMsg').textContent = error ? error.message : 'Saved.';
-  if (!error){ $('hq').value = ''; $('hp').value = ''; loadHoldings(); }
+  if (!error){ $('hq').value = $('hp').value = $('hx').value = ''; loadPrivate(); }
 }
-async function delHolding(id){ await sb.from('holdings').delete().eq('id', id); loadHoldings(); }
+async function addTransfer(){
+  const amount = +$('ta').value;
+  if (!(amount>0) || !$('tw').value){ $('tMsg').textContent = 'Enter an amount above 0 and a date.'; return; }
+  const {error} = await sb.from('transfers').insert({direction:$('td').value, method:$('tm').value, amount, note:$('tn').value.trim(), moved_on:$('tw').value});
+  $('tMsg').textContent = error ? error.message : 'Record saved. No money was moved.';
+  if (!error){ $('ta').value = $('tn').value = ''; loadPrivate(); }
+}
+async function remove(table,id){
+  if (!confirm('Delete this record?')) return;
+  const {error} = await sb.from(table).delete().eq('id',id);
+  if (error) alert(error.message); else loadPrivate();
+}
+async function auth(method){
+  const {data, error} = await sb.auth[method]({email:$('em').value.trim(), password:$('pw').value});
+  $('authMsg').textContent = error ? error.message : method==='signUp' && !data.session ? 'Check your email to confirm, then sign in.' : '';
+  if (!error) $('pw').value = '';
+}
+function showAuth(){
+  document.querySelectorAll('.signin').forEach(e=>e.classList.toggle('hide',!!user));
+  document.querySelectorAll('.private').forEach(e=>e.classList.toggle('hide',!user));
+  $('who').textContent = user?.email || '';
+}
 
-loadMarket();
-setInterval(loadMarket, 5 * 60 * 1000);
+tab('dash'); showAuth();
+$('tw').value = new Date(Date.now()+3*36e5).toISOString().slice(0,10); // Nairobi date
+if (!window.supabase || SUPABASE_URL.startsWith('PASTE')) $('status').textContent = 'Add your Supabase URL and publishable key in index.html (and check your internet connection).';
+else {
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  sb.auth.onAuthStateChange((_e,s) => { user = s?.user || null; showAuth(); setTimeout(loadPrivate,0); });
+  loadMarket();
+  setInterval(loadMarket, 15*60*1000);
+}
 </script>
 </body>
 </html>
