@@ -122,7 +122,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 24px}
 <div class="card signin hide"><h2>Sign in or create an account</h2>
 <input id="em" type="email" placeholder="Email" autocomplete="email">
 <input id="pw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
-<button class="btn" onclick="auth('signInWithPassword')">Sign in</button><p class="msg" id="authMsg"></p></div>
+<button class="btn" onclick="auth('signInWithPassword')">Sign in</button>
+<button class="btn" style="background:transparent;color:var(--accent)" onclick="auth('signUp')">Create account</button><p class="msg" id="authMsg"></p></div>
 <div class="card private hide"><h2>Signed in</h2><p id="who"></p><button class="btn" onclick="backup()">Download my records (CSV)</button><p class="msg" id="bMsg"></p><button class="btn" onclick="sb.auth.signOut()">Sign out</button></div>
 </section>
 </main>
@@ -132,8 +133,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 24px}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
 // PASTE YOUR VALUES HERE (publishable/anon key only, never the secret key)
-const SUPABASE_URL = "https://zumbsvzkwzyogahgaglv.supabase.co";
-const SUPABASE_KEY = "sb_publishable_ItUdqiwT5X1JTZGbGTR-sQ_ikdL-rbI";
+const SUPABASE_URL = "PASTE_PROJECT_URL";
+const SUPABASE_KEY = "PASTE_PUBLISHABLE_KEY";
 
 let sb;
 const $ = id => document.getElementById(id);
@@ -448,9 +449,16 @@ async function remove(table,id){
   if (error) alert(error.message); else loadPrivate();
 }
 async function auth(method){
-  const {error} = await sb.auth[method]({email:$('em').value.trim(), password:$('pw').value});
-  $('authMsg').textContent = error ? error.message : '';
-  if (!error) $('pw').value = '';
+  if (!sb){ $('authMsg').textContent = 'The app is not connected to Supabase yet.'; return; }
+  const email = $('em').value.trim(), password = $('pw').value;
+  if (!email || password.length < 6){ $('authMsg').textContent = 'Enter your email and a password of at least 6 characters.'; return; }
+  $('authMsg').textContent = 'Please wait…';
+  const options = {emailRedirectTo: location.origin + location.pathname};
+  const {data, error} = await sb.auth[method](method === 'signUp' ? {email, password, options} : {email, password});
+  if (error){ $('authMsg').textContent = error.message; return; }
+  $('pw').value = '';
+  $('authMsg').textContent = method === 'signUp' && !data.session ? 'If this is a new account, check your email to confirm it, then sign in.' : '';
+  if (data.session) tab('dash');
 }
 function showAuth(){
   document.querySelectorAll('.signin').forEach(e=>e.classList.toggle('hide',!!user));
@@ -459,11 +467,13 @@ function showAuth(){
 }
 
 tab('dash'); showAuth();
+let firstCheck = true;
 for (const id of ['tw','md','sd','vd']) $(id).value = today();
 if (!window.supabase || SUPABASE_URL.startsWith('PASTE')) $('status').textContent = 'Add your Supabase URL and publishable key in index.html (and check your internet connection).';
 else {
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  sb.auth.onAuthStateChange((_e,s) => { user = s?.user || null; showAuth(); setTimeout(loadPrivate,0); });
+  sb.auth.onAuthStateChange((_e,s) => { user = s?.user || null; showAuth(); setTimeout(loadPrivate,0);
+    if (firstCheck){ firstCheck = false; if (!user) tab('account'); } });
   loadMarket();
   setInterval(loadMarket, 15*60*1000);
 }
