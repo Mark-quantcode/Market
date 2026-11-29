@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f4a35">
 <title>Soko Market Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
 :root{--bg:#f3f1ea;--card:#fffdf8;--text:#14241d;--muted:#5f6d65;--line:#ddd8cb;--up:#0b7a43;--down:#bd362a;--accent:#14573d;--gold:#c98a1b}
 @media(prefers-color-scheme:dark){:root{--bg:#0c1410;--card:#15201a;--text:#e9efe9;--muted:#93a198;--line:#26352c;--up:#4fd18b;--down:#ff7a6b;--accent:#6fcf9f;--gold:#e7b24f}}
@@ -47,7 +50,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 24px}
 <p class="msg" id="status">Loading prices…</p>
 
 <section id="dash">
+<div id="alertHits"></div>
 <div class="grid" id="kpis"></div>
+<div class="card"><h2>I trade on Ziidi</h2><p class="msg">1. Research here. 2. Buy or sell in Ziidi Trader, inside the M-Pesa app. 3. Record it in Soko. Never enter your M-Pesa PIN here.</p></div>
+<button class="btn hide" id="install" onclick="installApp()" style="margin:0 0 12px">Install Soko on this device</button>
 <div class="card"><h2>Portfolio allocation (KES)</h2><div class="chart"><canvas id="pie"></canvas></div><p class="msg" id="pieMsg"></p></div>
 <div class="card"><h2>Biggest moves (about 24 hours or more)</h2><div id="movers"></div></div>
 </section>
@@ -55,6 +61,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 24px}
 <section id="markets" class="hide">
 <input id="search" placeholder="Search name or symbol" oninput="renderMarkets()">
 <div id="list"></div>
+<div class="private hide">
+<div class="card"><h2>Enter an NSE closing price</h2><p class="msg">Saving the same stock and date again corrects it.</p>
+<select id="mi"></select><input id="mp" type="number" step="any" placeholder="Closing price (KES)"><input id="md" type="date">
+<button class="btn" onclick="savePrice()">Save price</button><p class="msg" id="mMsg"></p></div>
+<div class="card"><h2>Add an NSE stock</h2><input id="ns" placeholder="Symbol, e.g. SCOM" maxlength="12"><input id="nn" placeholder="Company name" maxlength="60">
+<button class="btn" onclick="addStock()">Add stock</button><p class="msg" id="nMsg"></p></div>
+</div>
 </section>
 
 <section id="analysis" class="hide">
@@ -64,6 +77,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 24px}
 <div class="grid" id="stats"></div>
 <div class="card"><div class="chart"><canvas id="priceChart"></canvas></div></div>
 <div class="card"><h2>RSI (14)</h2><div class="chart" style="height:150px"><canvas id="rsiChart"></canvas></div></div>
+<div class="card private hide"><h2>Price alerts</h2><p class="msg">For the instrument selected above. Alerts show on the Dashboard while the app is open. They are not phone notifications.</p>
+<select id="ad"><option value="above">At or above</option><option value="below">At or below</option></select><input id="at" type="number" step="any" placeholder="Target price">
+<button class="btn" onclick="addAlert()">Save alert</button><p class="msg" id="aMsg"></p><div id="alertList"></div></div>
 <div class="card"><h2>What the indicators show</h2><div id="signals"></div><p class="msg">Calculated from the last price of each day (UTC). Indicators describe past prices. They don't predict the next move and aren't investment advice.</p></div>
 </section>
 
@@ -75,8 +91,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 24px}
 <input id="hq" type="number" step="any" placeholder="Quantity">
 <input id="hp" type="number" step="any" placeholder="Buy price per unit">
 <input id="hx" type="number" step="any" placeholder="KES per 1 USD when you bought">
+<input id="hf" type="number" step="any" min="0" placeholder="Buying fees in KES (optional)">
 <button class="btn" onclick="addHolding()">Save holding</button><p class="msg" id="hMsg"></p></div>
 <div class="card"><h2>My holdings</h2><div id="holdings"></div></div>
+<div class="card"><h2>Record a sale</h2><p class="msg">Sell in Ziidi or with your broker first. This only records it.</p>
+<select id="si"></select><input id="sq" type="number" step="any" placeholder="Quantity sold"><input id="sr" type="number" step="any" placeholder="Total KES received after fees"><input id="sd" type="date">
+<button class="btn" onclick="sell()">Save sale</button><p class="msg" id="sMsg"></p></div>
+<div class="card"><h2>Record a dividend</h2><select id="vi"></select><input id="va" type="number" step="any" placeholder="KES received after tax"><input id="vd" type="date">
+<button class="btn" onclick="addDividend()">Save dividend</button><p class="msg" id="vMsg"></p></div>
+<div class="grid" id="aTotals"></div>
+<div class="card"><h2>Sales and dividends</h2><div id="activity"></div></div>
 </div></section>
 
 <section id="money" class="hide">
@@ -98,9 +122,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 24px}
 <div class="card signin hide"><h2>Sign in or create an account</h2>
 <input id="em" type="email" placeholder="Email" autocomplete="email">
 <input id="pw" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
-<button class="btn" onclick="auth('signInWithPassword')">Sign in</button>
-<button class="btn" onclick="auth('signUp')">Create account</button><p class="msg" id="authMsg"></p></div>
-<div class="card private hide"><h2>Signed in</h2><p id="who"></p><button class="btn" onclick="sb.auth.signOut()">Sign out</button></div>
+<button class="btn" onclick="auth('signInWithPassword')">Sign in</button><p class="msg" id="authMsg"></p></div>
+<div class="card private hide"><h2>Signed in</h2><p id="who"></p><button class="btn" onclick="backup()">Download my records (CSV)</button><p class="msg" id="bMsg"></p><button class="btn" onclick="sb.auth.signOut()">Sign out</button></div>
 </section>
 </main>
 <footer>For tracking and information only. Prices may be delayed, old or missing.</footer>
@@ -109,8 +132,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 16px 24px}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
 // PASTE YOUR VALUES HERE (publishable/anon key only, never the secret key)
-const SUPABASE_URL = "https://inugsmnlodvfsbkpxuyb.supabase.co";
-const SUPABASE_KEY = "sb_publishable_cj84eL5811FNFUBZ-xtAXw_5A7-w4KX";
+const SUPABASE_URL = "PASTE_PROJECT_URL";
+const SUPABASE_KEY = "PASTE_PUBLISHABLE_KEY";
 
 let sb;
 const $ = id => document.getElementById(id);
@@ -121,7 +144,7 @@ const cls = n => n === null ? '' : n >= 0 ? 'up' : 'down';
 const card = (k, v, c='') => `<div class="card"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
 const row = (a, b) => `<div class="row"><div>${a}</div><div class="num">${b}</div></div>`;
 let items = [], prices = {}, holdings = [], transfers = [], user = null, days = 90, charts = {};
-let holdErr = '', transferErr = '';
+let holdErr = '', transferErr = '', activity = [], alerts = [], actErr = '', alertErr = '';
 
 const TABS = {dash:'Dashboard', markets:'Markets', analysis:'Analysis', portfolio:'Portfolio', money:'Transfers', account:'Account'};
 let current = 'dash';
@@ -179,7 +202,7 @@ function valued(h){
   const usd = i.currency === 'USD', price = last(i);
   const fxNow = usd ? usdkes() : 1, fxBuy = usd ? Number(h.buy_fx) || null : 1;
   const value = price !== null && fxNow ? h.quantity*price*fxNow : null;
-  const cost = fxBuy ? h.quantity*h.buy_price*fxBuy : null;
+  const cost = fxBuy ? h.quantity*h.buy_price*fxBuy + Number(h.fee||0) : null;
   return {h, i, value, cost, pl: value !== null && cost !== null ? value-cost : null};
 }
 
@@ -192,6 +215,7 @@ function render(){
   if (current==='money') renderMoney();
 }
 function renderDash(){
+  renderHits();
   const v = holdings.map(valued).filter(Boolean);
   const complete = v.every(x => x.pl !== null);
   const sum = k => user && !holdErr && complete ? v.reduce((s,x)=>s+x[k],0) : null;
@@ -237,6 +261,7 @@ function renderAnalysis(){
   const opts = {interaction:{mode:'index',intersect:false},scales:{x:{ticks:{maxTicksLimit:5}}}};
   draw('priceChart',{type:'line',data:{labels,datasets:[line('Price',view,'#17835a',2.5),line('20-day average',s20.slice(from),'#d99a26',1.5),line('50-day average',s50.slice(from),'#3b7dd8',1.5)]},options:opts});
   draw('rsiChart',{type:'line',data:{labels,datasets:[line('RSI',r.slice(from),'#8a63c9')]},options:{...opts,plugins:{legend:{display:false}},scales:{x:{ticks:{maxTicksLimit:5}},y:{min:0,max:100}}}});
+  renderAlerts();
   const out = [], x = r.at(-1), p = a.at(-1);
   for (const [n,s] of [[20,s20.at(-1)],[50,s50.at(-1)]])
     out.push(row(`${n}-day average`, s == null ? `Needs ${n} days of data (have ${a.length})` : `Price is ${p>s?'above':p<s?'below':'at'} ${fmt(s)}`));
@@ -248,6 +273,7 @@ function fxField(){
   $('hx').classList.toggle('hide', i?.currency !== 'USD');
 }
 function renderPortfolio(){
+  renderActivity();
   if (holdErr){ $('holdings').textContent = holdErr; return; }
   $('holdings').innerHTML = holdings.map(valued).filter(Boolean).map(x => row(
     `<b>${esc(x.i.name||x.i.symbol)}</b><div class="k">${fmt(x.h.quantity)} at ${esc(x.i.currency)} ${fmt(x.h.buy_price)}${x.cost===null?' · no buy exchange rate (remove and add again)':''}</div>`,
@@ -267,6 +293,89 @@ function renderMoney(){
     `<div class="${t.direction==='deposit'?'up':'down'}">${t.direction==='deposit'?'+':'−'}${fmt(t.amount)}</div><button class="small" onclick="remove('transfers',${t.id})">Delete</button>`
   )).join('') || '<p class="msg">No records yet.</p>';
 }
+
+// ---------- extra tools ----------
+const nameOf = id => { const i = items.find(x=>x.id===id); return i ? (i.name||i.symbol) : 'Unknown'; };
+function fill(el, list, f){
+  const keep = $(el).value;
+  $(el).innerHTML = list.map(x=>{ const [v,l]=f(x); return `<option value="${v}">${esc(l)}</option>`; }).join('');
+  if (keep && list.some(x=>String(f(x)[0])===keep)) $(el).value = keep;
+}
+const today = () => new Date(Date.now()+3*36e5).toISOString().slice(0,10); // Nairobi date
+function renderHits(){
+  $('alertHits').innerHTML = alerts.filter(a => { const i = items.find(x=>x.id===a.instrument_id), p = i ? last(i) : null;
+    return p !== null && (a.direction==='above' ? p >= a.target : p <= a.target); })
+    .map(a => { const i = items.find(x=>x.id===a.instrument_id);
+      return `<div class="card" style="border-color:var(--gold)"><b>Alert: ${esc(nameOf(i.id))}</b> latest saved price ${fmt(last(i))} is ${a.direction==='above'?'at or above':'at or below'} ${fmt(a.target)}<div class="k">Price time: ${new Date(prices[i.id][0].fetched_at).toLocaleString('en-KE')}</div></div>`; }).join('');
+}
+function renderAlerts(){
+  $('alertList').innerHTML = alertErr ? esc(alertErr) : alerts.map(a => row(`${esc(nameOf(a.instrument_id))}<div class="k">${a.direction} ${fmt(a.target)}</div>`, `<button class="small" onclick="remove('alerts',${a.id})">Delete</button>`)).join('');
+}
+function renderActivity(){
+  fill('si', holdings, h=>[h.id, `${nameOf(h.instrument_id)}: ${h.quantity} bought at ${h.buy_price}`]);
+  const sum = (kind,k) => activity.filter(a=>a.kind===kind).reduce((s,a)=>s+Number(a[k]),0);
+  const pl = sum('sale','profit'), div = sum('dividend','amount');
+  $('aTotals').innerHTML = actErr ? '' : card('Realised profit/loss (KES)', fmt(pl), cls(pl)) + card('Dividends (KES)', fmt(div));
+  $('activity').innerHTML = actErr ? esc(actErr) : activity.map(a => row(
+    `<b>${a.kind==='sale'?'Sale':'Dividend'}: ${esc(nameOf(a.instrument_id))}</b><div class="k">${esc(a.done_on)}${a.quantity?' · '+fmt(a.quantity)+' units':''}</div>`,
+    `<div>KES ${fmt(a.amount)}</div>${a.kind==='sale'?`<div class="${cls(a.profit)}">${fmt(a.profit)}</div>`:`<button class="small" onclick="remove('activity',${a.id})">Delete</button>`}`
+  )).join('') || '<p class="msg">No records yet.</p>';
+}
+async function save(msg, request, done){
+  const {error} = await request;
+  $(msg).textContent = error ? error.message : 'Saved.';
+  if (!error) done();
+}
+function savePrice(){
+  const price = +$('mp').value, id = +$('mi').value, d = $('md').value;
+  if (!id || !(price>0) || !d || d > today()){ $('mMsg').textContent = 'Choose a stock, a price above 0 and a date up to today.'; return; }
+  // stamped 15:00 Nairobi time, the NSE close
+  save('mMsg', sb.from('prices').upsert({instrument_id:id, price, fetched_at:d+'T15:00:00+03:00'}, {onConflict:'instrument_id,fetched_at'}), () => { $('mp').value=''; loadMarket(); });
+}
+function addStock(){
+  const symbol = $('ns').value.trim().toUpperCase(), name = $('nn').value.trim();
+  if (!symbol || !name){ $('nMsg').textContent = 'Enter a symbol and name.'; return; }
+  save('nMsg', sb.from('instruments').insert({symbol, name, type:'stock', currency:'KES'}), () => { $('ns').value=$('nn').value=''; loadMarket(); });
+}
+function addAlert(){
+  const target = +$('at').value, id = +$('ai').value;
+  if (!id || !(target>0)){ $('aMsg').textContent = 'Enter a target above 0.'; return; }
+  save('aMsg', sb.from('alerts').insert({instrument_id:id, direction:$('ad').value, target}), () => { $('at').value=''; loadPrivate(); });
+}
+let selling = false;
+async function sell(){
+  const id = +$('si').value, q = +$('sq').value, raw = $('sr').value, d = $('sd').value;
+  if (selling) return;
+  if (!id || !(q>0) || raw==='' || !(+raw>=0) || !d){ $('sMsg').textContent = 'Fill in every field.'; return; }
+  if (!confirm('Record this sale? It reduces your holding and cannot be undone in the app.')) return;
+  selling = true;
+  await save('sMsg', sb.rpc('sell_holding', {p_id:id, p_qty:q, p_received:+raw, p_date:d}), () => { $('sq').value=$('sr').value=''; loadPrivate(); });
+  selling = false;
+}
+function addDividend(){
+  const id = +$('vi').value, amount = +$('va').value, d = $('vd').value;
+  if (!id || !(amount>0) || !d){ $('vMsg').textContent = 'Fill in every field.'; return; }
+  save('vMsg', sb.from('activity').insert({kind:'dividend', instrument_id:id, amount, done_on:d}), () => { $('va').value=''; loadPrivate(); });
+}
+function csv(rows){
+  const cell = v => { let t = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g,'""') + '"'; };
+  const cols = ['record','instrument','kind','direction','method','quantity','buy_price','buy_fx','fee','amount','profit','target','note','date'];
+  return [cols, ...rows.map(r=>cols.map(c=>r[c]))].map(r=>r.map(cell).join(',')).join('\r\n');
+}
+function backup(){
+  if (holdErr || transferErr || actErr || alertErr){ $('bMsg').textContent = 'Some records did not load, so no backup was made.'; return; }
+  const tag = (list, record) => list.map(x => ({...x, record, instrument: x.instrument_id ? nameOf(x.instrument_id) : '', date: x.bought_at || x.moved_on || x.done_on}));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv([...tag(holdings,'holding'),...tag(transfers,'transfer'),...tag(activity,'activity'),...tag(alerts,'alert')])],{type:'text/csv'}));
+  a.download = 'soko-records-' + today() + '.csv'; a.click();
+  $('bMsg').textContent = 'Backup downloaded. It contains private financial records.';
+}
+// ---------- app install ----------
+let installEvent = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; $('install').classList.remove('hide'); });
+addEventListener('appinstalled', () => $('install').classList.add('hide'));
+async function installApp(){ if (!installEvent) return; await installEvent.prompt(); installEvent = null; $('install').classList.add('hide'); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // ---------- data ----------
 async function loadMarket(){
@@ -297,17 +406,22 @@ async function loadMarket(){
     $(id).innerHTML = items.map(i=>`<option value="${i.id}">${esc(i.name||i.symbol)} (${esc(i.symbol)})</option>`).join('');
     if (keep) $(id).value = keep;
   }
+  fill('mi', items.filter(i=>i.type==='stock'), i=>[i.id, nameOf(i.id)]);
+  fill('vi', items.filter(i=>i.type==='stock'), i=>[i.id, nameOf(i.id)]);
   fxField(); render();
 }
 async function loadPrivate(){
-  holdings = []; transfers = []; holdErr = transferErr = '';
+  holdings = []; transfers = []; activity = []; alerts = []; holdErr = transferErr = actErr = alertErr = '';
   if (user){
     const id = user.id;
-    const [h,t] = await Promise.all([
+    const [h,t,a,al] = await Promise.all([
       sb.from('holdings').select('*').order('bought_at',{ascending:false}),
-      sb.from('transfers').select('*').order('moved_on',{ascending:false})]);
+      sb.from('transfers').select('*').order('moved_on',{ascending:false}),
+      sb.from('activity').select('*').order('done_on',{ascending:false}),
+      sb.from('alerts').select('*')]);
     if (user?.id !== id) return;
-    holdings = h.data || []; transfers = t.data || [];
+    holdings = h.data || []; transfers = t.data || []; activity = a.data || []; alerts = al.data || [];
+    actErr = a.error?.message || ''; alertErr = al.error?.message || '';
     holdErr = h.error?.message || ''; transferErr = t.error?.message || '';
   }
   render();
@@ -315,9 +429,11 @@ async function loadPrivate(){
 async function addHolding(){
   const i = items.find(x=>x.id===+$('hi').value), q = +$('hq').value, p = +$('hp').value, x = +$('hx').value;
   if (!i || !(q>0) || !(p>0) || (i.currency==='USD' && !(x>0))){ $('hMsg').textContent = 'Fill in every field with a number above 0.'; return; }
-  const {error} = await sb.from('holdings').insert({instrument_id:i.id, quantity:q, buy_price:p, buy_fx:i.currency==='USD'?x:null});
+  const fee = +$('hf').value || 0;
+  if (fee < 0){ $('hMsg').textContent = 'Fees cannot be negative.'; return; }
+  const {error} = await sb.from('holdings').insert({fee, instrument_id:i.id, quantity:q, buy_price:p, buy_fx:i.currency==='USD'?x:null});
   $('hMsg').textContent = error ? error.message : 'Saved.';
-  if (!error){ $('hq').value = $('hp').value = $('hx').value = ''; loadPrivate(); }
+  if (!error){ $('hq').value = $('hp').value = $('hx').value = $('hf').value = ''; loadPrivate(); }
 }
 async function addTransfer(){
   const amount = +$('ta').value;
@@ -332,8 +448,8 @@ async function remove(table,id){
   if (error) alert(error.message); else loadPrivate();
 }
 async function auth(method){
-  const {data, error} = await sb.auth[method]({email:$('em').value.trim(), password:$('pw').value});
-  $('authMsg').textContent = error ? error.message : method==='signUp' && !data.session ? 'Check your email to confirm, then sign in.' : '';
+  const {error} = await sb.auth[method]({email:$('em').value.trim(), password:$('pw').value});
+  $('authMsg').textContent = error ? error.message : '';
   if (!error) $('pw').value = '';
 }
 function showAuth(){
@@ -343,7 +459,7 @@ function showAuth(){
 }
 
 tab('dash'); showAuth();
-$('tw').value = new Date(Date.now()+3*36e5).toISOString().slice(0,10); // Nairobi date
+for (const id of ['tw','md','sd','vd']) $(id).value = today();
 if (!window.supabase || SUPABASE_URL.startsWith('PASTE')) $('status').textContent = 'Add your Supabase URL and publishable key in index.html (and check your internet connection).';
 else {
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
